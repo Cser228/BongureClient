@@ -60,6 +60,7 @@ public:
 	void ClampMousePos();
 	void ResetInput(int Dummy);
 	bool CheckNewInput();
+	void ResetFastInput();
 
 private:
 	static void ConKeyInputState(IConsole::IResult *pResult, void *pUserData);

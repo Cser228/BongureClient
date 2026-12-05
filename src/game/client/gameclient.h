@@ -318,9 +318,9 @@ private:
 	void RenderEyeComfortOverlay();
 
 	struct CFastInputState {
-		bool m_Active;
-		bool m_ActiveOthers;
-		int m_Ticks;
+		bool m_Active = false;
+		bool m_ActiveOthers = false;
+		int m_Ticks = 0;
 		int m_TicksOthers = 0;
 		float m_OffsetTicks = 0.0f;
 	};

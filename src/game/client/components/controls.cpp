@@ -514,6 +514,7 @@ float CControls::GetMaxMouseDistance() const
 // This function changed by Bongure Client
 bool CControls::CheckNewInput() {
 	// Bongure Client {
+	/*
 	if(g_Config.m_BcFastInput == BC_INPUTS_SAIKO && g_Config.m_BcSaikoFastInputAmount > 0) {
 
 		CNetObj_PlayerInput TestInput = m_aInputData[g_Config.m_ClDummy];
@@ -540,6 +541,7 @@ bool CControls::CheckNewInput() {
 
 		return NewInput;
 	}
+	*/
 	// Bongure Client }
 
 	bool NewInput[2] = {};
@@ -563,8 +565,10 @@ bool CControls::CheckNewInput() {
 
 		// When sub tick aiming is disabled on the first tick of a hook it's viable to update the fast input
 		// prediction on every mouse movement before the hook+direction input is sent and finalized.
-		const bool RefreshHookAim = g_Config.m_TcFastInputRepredictHook && !g_Config.m_ClSubTickAiming &&
-					    Dummy == g_Config.m_ClDummy && TestInput.m_Hook && !m_aLastData[Dummy].m_Hook;
+		const bool PrevHook = m_aFastInput[Dummy].m_Hook != 0;
+		const bool RefreshHookAim = g_Config.m_TcFastInputRepredictHook &&
+			!g_Config.m_ClSubTickAiming && Dummy == g_Config.m_ClDummy && TestInput.m_Hook &&
+			!PrevHook;
 		bool SetMousePos = RefreshHookAim;
 		// We need to be careful about how we manage the mouse position to avoid mispredicted hooks and fires
 		// on the first tick that they activate before we know what mouse position we actually sent to the server
@@ -606,6 +610,15 @@ bool CControls::CheckNewInput() {
 	else
 		return false;
 }
+
+// Bongure Client {
+void CControls::ResetFastInput() {
+	std::fill(std::begin(m_aFastInput), std::end(m_aFastInput), CNetObj_PlayerInput{});
+	std::fill(std::begin(m_aLastData), std::end(m_aLastData), CNetObj_PlayerInput{});
+	m_FastInputHookAction = false;
+	m_FastInputFireAction = false;
+}
+// Bongure Client }
 
 int CControls::ResolveMovementDirection(int Dummy, bool LeftPressed, bool RightPressed,
 	bool UpdateState) {

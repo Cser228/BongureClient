@@ -1052,7 +1052,11 @@ void CMenus::RenderBongureSettings(CUIRect Screen) {
 
 	TextRender()->TextColor(TextColor);
 	if (DoButton_CheckBox(&g_Config.m_BcFastInputEnabled, Localize("Fast Input (Best Client)"),
-		g_Config.m_BcFastInputEnabled, &FastInputsLeft)) g_Config.m_BcFastInputEnabled ^= 1;
+		g_Config.m_BcFastInputEnabled, &FastInputsLeft)) {
+
+		g_Config.m_BcFastInputEnabled ^= 1;
+		GameClient()->m_Controls.ResetFastInput();
+	}
 
 	TextRender()->TextColor(TextColor);
 	if (DoButton_CheckBox(&s_HideFastInputs, Localize("Hide"), s_HideFastInputs, &FastInputsRight))
@@ -1118,6 +1122,7 @@ void CMenus::RenderBongureSettings(CUIRect Screen) {
 		//Logic
 		if (CurrentFastInput != NewFastInput) {
 			g_Config.m_BcFastInput = s_aAspectFastInputValues[NewFastInput];
+			GameClient()->m_Controls.ResetFastInput();
 		}
 		//Logic
 

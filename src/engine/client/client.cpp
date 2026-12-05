@@ -68,6 +68,10 @@
 #include <game/localization.h>
 #include <game/version.h>
 
+// Bongure Client {
+#include <game/client/components/bongure_client/inputs.h>
+// Bongure Client }
+
 #if defined(CONF_VIDEORECORDER)
 #include "video.h"
 #endif
@@ -3031,7 +3035,7 @@ void CClient::Update() {
 					GameClient()->CheckNewInput();
 					Repredict = true;
 				}
-				else if (HasFastInput && GameClient()->CheckNewInput()) {
+				else if (BcInputs::HasFastInput() && GameClient()->CheckNewInput()) {
 					Repredict = true;
 				}
 				// Bongure Client }

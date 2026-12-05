@@ -31,6 +31,10 @@
 #include <game/client/components/tclient/rainbow.h>
 #include <game/client/prediction/entities/character.h>
 
+// Bongure Client {
+#include <game/client/components/bongure_client/inputs.h>
+// Bongure Client }
+
 static float CalculateHandAngle(vec2 Dir, float AngleOffset)
 {
 	const float Angle = angle(Dir);

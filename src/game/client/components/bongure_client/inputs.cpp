@@ -62,7 +62,7 @@ bool BcInputs::HasFastInput() {
 }
 
 float BcInputs::EffectiveOffsetTicks() {
-	if (!Enabled) return 0.0f;
+	if (!Enabled()) return 0.0f;
 
 	switch(g_Config.m_BcFastInput)
 	{
