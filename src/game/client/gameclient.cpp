@@ -2824,22 +2824,19 @@ void CGameClient::OnPredict() {
 	// predict
 
 	// Bongure Client {
+	const CFastInputState FI = FastInputState();
 	const bool CloudInputMode = IsCloudInputMode();
-	const float FastInputOffsetTicks = CloudInputMode ? 0.0f : BcInputs::EffectiveOffsetTicks();
-	const int FastInputTicks = CloudInputMode ? m_CloudInput.SelfTickOffset() :
-		BcInputs::PredictionTicks(FastInputOffsetTicks);
-	const bool FastInputOthers = CloudInputMode ? (g_Config.m_BcCloudFastInputOthers != 0) :
-		BcInputs::AnyOthers();
-	const int FastInputTicksOthers = CloudInputMode ? m_CloudInput.OthersTickOffset() :
-		(FastInputOthers ? BcInputs::PredictionTicksOthers(FastInputOffsetTicks) : 0);
+	const int FastInputTicks = FI.m_Active ? FI.m_Ticks : 0;
+	const int FastInputTicksOthers = FI.m_ActiveOthers ? FI.m_TicksOthers : 0;
 	// Bongure Client }
 
 	int FinalTickRegular = Client()->PredGameTick(g_Config.m_ClDummy);
 
-	int FinalTickSelf = FinalTickRegular + FastInputTicks; // the final tick for just our local tee
-	int FinalTickOthers = FinalTickRegular + FastInputTicksOthers; // the final tick for all other tees
-	if(g_Config.m_TcFastInput && !g_Config.m_TcFastInputOthers)
-		FinalTickOthers = FinalTickSelf - FastInputTicks;
+	int FinalTickSelf = FinalTickRegular + FastInputTicks;
+	int FinalTickOthers = FinalTickRegular + FastInputTicksOthers;
+	
+	if (!FI.m_ActiveOthers)
+		FinalTicksOthers = FinalTickRegular;
 
 	int LocalTee = g_Config.m_ClDummy ^ m_IsDummySwapping;
 	int DummyTee = LocalTee ^ 1;
@@ -2880,7 +2877,7 @@ void CGameClient::OnPredict() {
 		bool DummyFirst = pInputData && pDummyInputData && pDummyChar->GetCid() < pLocalChar->GetCid();
 
 		// Bongure Client {
-		if (FastInputTicks > 0 && Tick > FinalTickRegular) {
+		if (FI.m_Active && Tick > FinalTickRegular) {
 			pInputData = CloudInputMode ? &m_CloudInput.Input(LocalTee) :
 				&m_Controls.m_aFastInput[LocalTee];
 			
@@ -4293,16 +4290,8 @@ void CGameClient::UpdateSpectatorCursor()
 // This function changed by Bongure Client
 void CGameClient::UpdateRenderedCharacters() {
 	// Bongure Client {
+	const CFastInputState FI = FastInputState();
 	const bool CloudInputMode = IsCloudInputMode();
-	const float FastInputOffsetTicks = CloudInputMode ? 0.0f : BcInputs::EffectiveOffsetTicks();
-	const int FastInputTicks = CloudInputMode ? m_CloudInput.SelfTickOffset() :
-		BcInputs::PredictionTicks(FastInputOffsetTicks);
-	const int FastInputTicksOthers = CloudInputMode ? m_CloudInput.OthersTickOffset() :
-		BcInputs::PredictionTicksOthers(FastInputOffsetTicks);
-	const bool HasFastInput = FastInputTicks > 0;
-	const bool HasFastInputOthers = FastInputTicksOthers > 0;
-	const bool FastInputOthers = CloudInputMode ? (g_Config.m_BcCloudFastInputOthers != 0) :
-		BcInputs::AnyOthers();
 	// Bongure Client }
 
 	for(int i = 0; i < MAX_CLIENTS; ++i) {
@@ -4336,22 +4325,30 @@ void CGameClient::UpdateRenderedCharacters() {
 				vec2(m_aClients[i].m_RenderCur.m_X, m_aClients[i].m_RenderCur.m_Y),
 				m_aClients[i].m_IsPredicted ? Client()->PredIntraGameTick(g_Config.m_ClDummy) : Client()->IntraGameTick(g_Config.m_ClDummy));
 
-			if(g_Config.m_TcRemoveAnti) Pos = GetFreezePos(i);
-			else if (HasFastInput && (i == m_Snap.m_LocalClientId || (PredictDummy() &&
-				i == m_aLocalIds[!g_Config.m_ClDummy]))) Pos = GetFastInputPos(i);
-
-			if(i == m_Snap.m_LocalClientId || IsDummy)
-			{
+			if (i == m_Snap.m_LocalClientId || IsDummy) {
 				m_aClients[i].m_IsPredictedLocal = true;
-				if(AntiPingGunfire() && ((pChar->m_NinjaJetpack && pChar->m_FreezeTime == 0) || m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA || m_Snap.m_aCharacters[i].m_Cur.m_Weapon == m_aClients[i].m_Predicted.m_ActiveWeapon))
-				{
+				
+				// Bongure Client {
+				if (g_Config.m_TcRemoveAnti)
+					Pos = GetFreezePos(i);
+				else if (FI.m_Active && IsFastInputLocalClient(i))
+					Pos = GetFastInputPos(i);
+				// Bongure Client }
+
+				if (AntiPingGunfire() && ((pChar->m_NinjaJetpack && pChar->m_FreezeTime == 0) ||
+					m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA ||
+					m_Snap.m_aCharacters[i].m_Cur.m_Weapon ==
+					m_aClients[i].m_Predicted.m_ActiveWeapon)) {
+
 					m_aClients[i].m_RenderCur.m_AttackTick = pChar->GetAttackTick();
-					if(m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA && !(pChar->m_NinjaJetpack && pChar->Core()->m_ActiveWeapon == WEAPON_GUN))
-						m_aClients[i].m_RenderCur.m_Weapon = m_aClients[i].m_Predicted.m_ActiveWeapon;
+					if(m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA &&
+						!(pChar->m_NinjaJetpack && pChar->Core()->m_ActiveWeapon == WEAPON_GUN))
+
+						m_aClients[i].m_RenderCur.m_Weapon =
+							m_aClients[i].m_Predicted.m_ActiveWeapon;
 				}
 			}
-			else
-			{
+			else {
 				// use unpredicted values for other players
 				m_aClients[i].m_RenderPrev.m_Angle = m_Snap.m_aCharacters[i].m_Prev.m_Angle;
 				m_aClients[i].m_RenderCur.m_Angle = m_Snap.m_aCharacters[i].m_Cur.m_Angle;
@@ -4359,22 +4356,26 @@ void CGameClient::UpdateRenderedCharacters() {
 				if(g_Config.m_ClAntiPingSmooth) Pos = GetSmoothPos(i);
 
 				// Bongure Client {
-				if (HasFastInputOthers && BcInputs::ImmediateOthers()) Pos = GetFastInputPos(i);
-				else if (g_Config.m_TcAntiPingImproved && (CloudInputMode ||
-					g_Config.m_BcFastInput == BC_INPUTS_SAIKO || m_aClients[i].m_ValidAntipingSmooth)) {
-					
+				if(g_Config.m_TcAntiPingImproved && (m_aClients[i].m_ValidAntipingSmooth ||
+					(FI.m_ActiveOthers && (CloudInputMode || g_Config.m_BcFastInput ==
+					BC_INPUTS_SAIKO)))) {
+
 					Pos = mix(m_aClients[i].m_PrevImprovedPredPos, m_aClients[i].m_ImprovedPredPos,
 						Client()->PredIntraGameTick(g_Config.m_ClDummy));
 				}
+				else if(FI.m_ActiveOthers && (BcInputs::ImmediateOthers() ||
+					!g_Config.m_TcAntiPingImproved)) {
+
+					Pos = GetFastInputPos(i);
+				}
 				// Bongure Client }
 
-				if(g_Config.m_TcRemoveAnti && m_pClient->m_IsLocalFrozen) Pos = GetFreezePos(i);
-				else if(g_Config.m_TcFastInput && g_Config.m_TcFastInputOthers &&
-					!g_Config.m_TcAntiPingImproved) Pos = GetFastInputPos(i);
-				else if (HasFastInputOthers && FastInputOthers && !g_Config.m_TcAntiPingImproved)
-					Pos = GetFastInputPos(i);
+				if(g_Config.m_TcRemoveAnti && Client()->m_IsLocalFrozen)
+					Pos = GetFreezePos(i);
 
-				if(g_Config.m_TcShowOthersGhosts && g_Config.m_TcSwapGhosts && !(m_aClients[i].m_FreezeEnd > 0 && g_Config.m_TcHideFrozenGhosts))
+				if(g_Config.m_TcShowOthersGhosts && g_Config.m_TcSwapGhosts &&
+					!(m_aClients[i].m_FreezeEnd > 0 && g_Config.m_TcHideFrozenGhosts))
+
 					Pos = UnpredPos;
 
 				if(g_Config.m_TcUnpredOthersInFreeze && Client()->m_IsLocalFrozen)
@@ -4554,8 +4555,11 @@ vec2 CGameClient::GetSmoothPos(int ClientId) {
 	const bool FastInputOthers = BcInputs::AnyOthers();
 	const int FastInputTicksClient = ClientId == m_Snap.m_LocalClientId ? FastInputTicks :
 		(FastInputOthers ? BcInputs::PredictionTicksOthers(FastInputOffsetTicks) : 0);
-	const bool BestInputInterpolationEnabled = g_Config.m_BcFastInput == BC_INPUTS_BEST &&
-		FastInputTicksClient > 0 && (ClientId == m_Snap.m_LocalClientId || FastInputOthers);
+	const bool BestInputInterpolationEnabled = g_Config.m_BcFastInputEnabled &&
+		g_Config.m_BcFastInput == BC_INPUTS_BEST && FastInputTicksClient > 0 &&
+		(ClientId == m_Snap.m_LocalClientId || FastInputOthers);
+
+	const auto FI = FastInputState();
 
 	if (ClientId != m_Snap.m_LocalClientId && FastInputTicksClient > 0 && BcInputs::ImmediateOthers())
 		return GetFastInputPos(ClientId);
@@ -4596,7 +4600,7 @@ vec2 CGameClient::GetFastInputPos(int ClientId) {
 
 	// Bongure Client {
 	// F: original fclient fast-input algorithm, ported as-is (velocity extrapolation with exponential smoothing).
-	if(g_Config.m_BcFastInput == BC_INPUTS_F) {
+	if(g_Config.m_BcFastInput == BC_INPUTS_F && g_Config.m_BcFastInputEnabled) {
 		static vec2 s_OffsetSmooth[MAX_CLIENTS];
 		static bool s_OffsetInit[MAX_CLIENTS];
 		static int s_OffsetTick[MAX_CLIENTS];
@@ -4688,9 +4692,11 @@ vec2 CGameClient::GetFastInputPos(int ClientId) {
 	const bool FastInputOthers = BcInputs::AnyOthers();
 	const int FastInputTicksClient = ClientId == m_Snap.m_LocalClientId ? FastInputTicks :
 		(FastInputOthers ? BcInputs::PredictionTicksOthers(FastInputOffsetTicks) : 0);
-	const bool BestInputInterpolationEnabled = g_Config.m_BcFastInput == BC_INPUTS_BEST &&
-		FastInputTicks > 0;
+	const bool BestInputInterpolationEnabled = g_Config.m_BcFastInputEnabled &&
+		g_Config.m_BcFastInput == BC_INPUTS_BEST && FastInputTicks > 0;
 	BcInputs::ApplyOffset(FastInputOffsetTicks, PredTick, PredIntraTick);
+
+	const auto FI = FastInputState();
 
 	if(PredTick > 0 &&
 		m_aClients[ClientId].m_aPredTick[(PredTick - 1) % 200] >=
@@ -4767,6 +4773,8 @@ vec2 CGameClient::GetFreezePos(int ClientId) {
 	const int FastInputTicksClient = ClientId == m_Snap.m_LocalClientId ? FastInputTicks :
 		(FastInputOthers ? BcInputs::PredictionTicksOthers(FastInputOffsetTicks) : 0);
 
+	const auto FI = FastInputState();
+
 	if (ClientId != m_Snap.m_LocalClientId && FastInputTicksClient > 0 &&
 		BcInputs::ImmediateOthers()) return GetFastInputPos(ClientId);
 
@@ -4812,8 +4820,8 @@ vec2 CGameClient::GetFreezePos(int ClientId) {
 
 	const bool ApplyFastInputLocal = IsLocal && FastInputTicks > 0;
 	const bool ApplyFastInputOthers = !IsLocal && FastInputTicksClient > 0;
-	const bool BestInputInterpolationEnabled = g_Config.m_BcFastInput == BC_INPUTS_BEST &&
-		(ApplyFastInputLocal || ApplyFastInputOthers);
+	const bool BestInputInterpolationEnabled = g_Config.m_BcFastInputEnabled &&
+		g_Config.m_BcFastInput == BC_INPUTS_BEST && (ApplyFastInputLocal || ApplyFastInputOthers);
 	
 	if (ApplyFastInputLocal || ApplyFastInputOthers) {
 		BcInputs::ApplyOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
@@ -5932,5 +5940,22 @@ void CGameClient::RenderEyeComfortOverlay() {
 		Graphics()->DrawRect(Screen.x, Screen.y, Screen.w, Screen.h, BrightnessOverlayColor,
 			IGraphics::CORNER_ALL, 0.0f);
 	}
+}
+
+CGameClient::CFastInputState CGameClient::FastInputState() const {
+	CFastInputState S{};
+	if(IsCloudInputMode()) {
+		S.m_Active = m_CloudInput.SelfTickOffset() > 0;
+		S.m_ActiveOthers = g_Config.m_BcCloudFastInputOthers != 0;
+		S.m_Ticks = m_CloudInput.SelfTickOffset();
+		S.m_TicksOthers = m_CloudInput.OthersTickOffset();
+		return S;
+	}
+	const float Offset = BcInputs::EffectiveOffsetTicks();
+	S.m_Ticks = BcInputs::PredictionTicks(Offset);
+	S.m_ActiveOthers = BcInputs::AnyOthers();
+	S.m_TicksOthers = S.m_ActiveOthers ? BcInputs::PredictionTicksOthers(Offset) : 0;
+	S.m_Active = S.m_Ticks > 0;
+	return S;
 }
 // Bongure Client }

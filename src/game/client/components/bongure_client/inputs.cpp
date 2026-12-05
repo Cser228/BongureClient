@@ -53,8 +53,17 @@ namespace
 	}
 } // namespace
 
-float BcInputs::EffectiveOffsetTicks()
-{
+bool BcInputs::Enabled() {
+	return g_Config.m_BcFastInputEnabled;
+}
+
+bool BcInputs::HasFastInput() {
+	return Enabled() && EffectiveOffsetTicks() > 0;
+}
+
+float BcInputs::EffectiveOffsetTicks() {
+	if (!Enabled) return 0.0f;
+
 	switch(g_Config.m_BcFastInput)
 	{
 	case BC_INPUTS_FAST: return FastModeOffsetTicks();
@@ -128,39 +137,37 @@ float BcInputs::BestInterpolate(float PrevPos, float CurPos, float Fraction, boo
 	return mix(PrevPos, CurPos, BestInterpolationAmount(Fraction, absolute(CurPos - PrevPos), Enable));
 }
 
-bool BcInputs::FastOthers()
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_FAST && g_Config.m_TcFastInputOthers != 0;
+bool BcInputs::FastOthers() {
+	return g_Config.m_BcFastInput == BC_INPUTS_FAST && g_Config.m_TcFastInputOthers != 0 && Enabled();
 }
 
-bool BcInputs::BestOthers()
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_BEST && g_Config.m_BcBestFastInputOthers != 0;
+bool BcInputs::BestOthers() {
+	return g_Config.m_BcFastInput == BC_INPUTS_BEST && g_Config.m_BcBestFastInputOthers != 0 &&
+		Enabled();
 }
 
-bool BcInputs::SaikoOthers()
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_SAIKO && g_Config.m_BcSaikoFastInputOthers != 0;
+bool BcInputs::SaikoOthers() {
+	return g_Config.m_BcFastInput == BC_INPUTS_SAIKO && g_Config.m_BcSaikoFastInputOthers != 0 &&
+		Enabled();
 }
 
-bool BcInputs::DeltaOthers()
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_DELTA && g_Config.m_BcDeltaFastInputOthers != 0;
+bool BcInputs::DeltaOthers() {
+	return g_Config.m_BcFastInput == BC_INPUTS_DELTA && g_Config.m_BcDeltaFastInputOthers != 0 &&
+		Enabled();
 }
 
-bool BcInputs::FOthers()
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_F && g_Config.m_BcFFastInputOthers != 0;
+bool BcInputs::FOthers() {
+	return g_Config.m_BcFastInput == BC_INPUTS_F && g_Config.m_BcFFastInputOthers != 0 && Enabled();
 }
 
-bool BcInputs::CloudOthers()
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_CLOUD && g_Config.m_BcCloudFastInputOthers != 0;
+bool BcInputs::CloudOthers() {
+	return g_Config.m_BcFastInput == BC_INPUTS_CLOUD && g_Config.m_BcCloudFastInputOthers != 0 &&
+		Enabled();
 }
 
-bool BcInputs::AnyOthers()
-{
-	return FastOthers() || BestOthers() || SaikoOthers() || DeltaOthers() || FOthers() || CloudOthers();
+bool BcInputs::AnyOthers() {
+	return FastOthers() || BestOthers() || SaikoOthers() || DeltaOthers() || FOthers() ||
+		CloudOthers();
 }
 
 bool BcInputs::ImmediateOthers()

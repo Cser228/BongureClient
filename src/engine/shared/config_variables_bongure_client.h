@@ -64,7 +64,7 @@ MACRO_CONFIG_INT(BcDisableTextures, bc_disable_textures, 0, 0, 1, CFGFLAG_CLIENT
 
 // Fast Inputs
 MACRO_CONFIG_INT(BcFastInputEnabled, bc_fast_input_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fast Input enabled state")
-MACRO_CONFIG_INT(BcFastInput, bc_fast_input, 1, 1, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Input prediction mode (1 = fast, 2 = best, 3 = saiko, 4 = delta, 5 = f, 6 = cloud)")
+MACRO_CONFIG_INT(BcFastInput, bc_fast_input, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Input prediction mode (0 = fast, 1 = best, 2 = saiko, 3 = delta, 4 = f, 5 = cloud)")
 MACRO_CONFIG_INT(BcBestFastInputAmount, bc_best_fast_input_amount, 0, 0, 1000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Best input prediction amount in 0.01 ticks")
 MACRO_CONFIG_INT(BcBestFastInputSmoothing, bc_best_fast_input_smoothing, 0, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Best input smoothing amount (0-100%)")
 MACRO_CONFIG_INT(BcBestFastInputLatencyComp, bc_best_fast_input_latency_comp, 0, 0, 50, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Best input latency compensation (0-50%)")
@@ -110,3 +110,11 @@ MACRO_CONFIG_INT(BcHookDetectionSize, bc_hook_detection_size, 30, -50, 100, CFGF
 MACRO_CONFIG_INT(BcShowFireDynamic, bc_show_fire_dynamic, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show Fire in nameplates will dynamically change pos")
 MACRO_CONFIG_INT(BcShowHookDynamic, bc_show_hook_dynamic, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show Hook in nameplates will dynamically change pos")
 //Nameplates actions
+
+// See other clients
+MACRO_CONFIG_INT(BcShowBongureClient, bc_show_bongure_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show other players who plays on Bongure Client")
+MACRO_CONFIG_INT(BcShowRushieClient, bc_show_rushie_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show other players who plays on Rushie Client")
+MACRO_CONFIG_INT(BcShowBestClient, bc_show_best_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show other players who plays on Best Client")
+MACRO_CONFIG_INT(BcClientsIndicatorsSize, bc_clients_indicators_size, 30, -50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Clients indicators size")
+MACRO_CONFIG_INT(BcClientsIndicatorsDynamic, bc_clients_indicators_dynamic, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Clients indicators in nameplates will dynamically change pos")
+// See other clients

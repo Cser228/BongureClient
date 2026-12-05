@@ -316,6 +316,15 @@ private:
 
 	// Bongure Client {
 	void RenderEyeComfortOverlay();
+
+	struct CFastInputState {
+		bool m_Active;
+		bool m_ActiveOthers;
+		int m_Ticks;
+		int m_TicksOthers = 0;
+		float m_OffsetTicks = 0.0f;
+	};
+	CFastInputState FastInputState() const;
 	// Bongure Client }
 
 	static void ConchainLanguageUpdate(IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData);

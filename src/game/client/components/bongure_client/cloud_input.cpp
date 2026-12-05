@@ -7,41 +7,35 @@
 
 #include <cmath>
 
-bool CCloudInput::IsActive() const
-{
-	return g_Config.m_BcFastInput == BC_INPUTS_CLOUD && Amount() > 0.0f;
+bool CCloudInput::IsActive() const {
+	return g_Config.m_BcFastInputEnabled == 1 && g_Config.m_BcFastInput == BC_INPUTS_CLOUD &&
+		Amount() > 0.0;
 }
 
-float CCloudInput::Amount() const
-{
+float CCloudInput::Amount() const {
 	return g_Config.m_BcCloudFastInputAmount / 100.0f;
 }
 
-int CCloudInput::SelfTickOffset() const
-{
+int CCloudInput::SelfTickOffset() const {
 	return (int)std::ceil(Amount());
 }
 
-int CCloudInput::OthersTickOffset() const
-{
-	return g_Config.m_BcCloudFastInputOthers && Amount() > 0.0f ? 1 : 0;
+int CCloudInput::OthersTickOffset() const {
+	return g_Config.m_BcFastInputEnabled == 1 && g_Config.m_BcCloudFastInputOthers &&
+		Amount() > 0.0f ? 1 : 0;
 }
 
-CNetObj_PlayerInput &CCloudInput::Input(int Dummy)
-{
+CNetObj_PlayerInput &CCloudInput::Input(int Dummy) {
 	return m_aInput[Dummy];
 }
 
-const CNetObj_PlayerInput &CCloudInput::Input(int Dummy) const
-{
+const CNetObj_PlayerInput &CCloudInput::Input(int Dummy) const {
 	return m_aInput[Dummy];
 }
 
-bool CCloudInput::CheckNewInput(const CControls &Controls)
-{
+bool CCloudInput::CheckNewInput(const CControls &Controls) {
 	bool NewInput[2] = {};
-	for(int Dummy = 0; Dummy < NUM_DUMMIES; Dummy++)
-	{
+	for(int Dummy = 0; Dummy < NUM_DUMMIES; ++Dummy) {
 		CNetObj_PlayerInput NextInput = Controls.m_aInputData[Dummy];
 		if(Dummy == g_Config.m_ClDummy)
 		{

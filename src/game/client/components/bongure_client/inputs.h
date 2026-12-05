@@ -18,6 +18,10 @@ namespace BcInputs
 	vec2 BestInterpolate(vec2 PrevPos, vec2 CurPos, float Fraction, bool Enable);
 	float BestInterpolate(float PrevPos, float CurPos, float Fraction, bool Enable);
 
+	bool Enabled();
+
+	bool HasFastInput();
+
 	bool FastOthers();
 	bool BestOthers();
 	bool SaikoOthers();
