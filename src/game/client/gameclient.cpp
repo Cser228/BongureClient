@@ -2670,7 +2670,7 @@ bool CGameClient::GetDummyFastInput(CNetObj_PlayerInput &DummyFastInput, const C
 		return false;
 
 	// Bongure Client {
-	if (!BcInputs::HasFastInput())
+	if (!BcInputs::HasFastInput() || IsCloudInputMode())
 		return false;
 	// Bongure Client }
 
@@ -2882,9 +2882,19 @@ void CGameClient::OnPredict() {
 
 		// Bongure Client {
 		if (FI.m_Active && Tick > FinalTickRegular) {
-			pInputData = CloudInputMode ? &m_CloudInput.Input(LocalTee) :
-				&m_Controls.m_aFastInput[LocalTee];
-			
+			if (CloudInputMode) {
+				const CNetObj_PlayerInput &CloudInput = m_CloudInput.Input(LocalTee);
+				const bool CloudInputValid = CloudInput.m_Hook || CloudInput.m_Fire ||
+					CloudInput.m_Direction || CloudInput.m_Jump || CloudInput.m_WantedWeapon ||
+					m_Controls.m_aInputData[LocalTee].m_Hook;
+
+				pInputData = CloudInputValid ? &m_CloudInput.Input(LocalTee) :
+					&m_Controls.m_aInputData[LocalTee];
+			}
+			else {
+				pInputData = &m_Controls.m_aFastInput[LocalTee];
+			}
+
 			if (g_Config.m_BcFastInput != BC_INPUTS_SAIKO && GetDummyFastInput(DummyFastInput,
 				pDummyInputData, pDummyChar, LocalTee, DummyTee)) pDummyInputData = &DummyFastInput;
 		}
@@ -5891,8 +5901,8 @@ bool CGameClient::IsAspectRatioBlockedByFng() const {
 
 // TClient
 
-bool CGameClient::CheckNewInput()
-{
+bool CGameClient::CheckNewInput() {
+	if (IsCloudInputMode()) return m_CloudInput.CheckNewInput(m_Controls);
 	return m_Controls.CheckNewInput();
 }
 
@@ -5940,7 +5950,7 @@ CGameClient::CFastInputState CGameClient::FastInputState() const {
 
 	if(IsCloudInputMode()) {
 		S.m_Active = m_CloudInput.SelfTickOffset() > 0;
-		S.m_ActiveOthers = g_Config.m_BcCloudFastInputOthers != 0;
+		S.m_ActiveOthers = g_Config.m_BcCloudFastInputOthers > 0;
 		S.m_Ticks = m_CloudInput.SelfTickOffset();
 		S.m_TicksOthers = m_CloudInput.OthersTickOffset();
 		return S;

@@ -58,7 +58,11 @@ bool BcInputs::Enabled() {
 }
 
 bool BcInputs::HasFastInput() {
-	return Enabled() && EffectiveOffsetTicks() > 0;
+	if (!Enabled()) return false;
+
+	if (g_Config.m_BcFastInput == BC_INPUTS_CLOUD)
+		return g_Config.m_BcCloudFastInputAmount > 0;
+	return EffectiveOffsetTicks() > 0;
 }
 
 float BcInputs::EffectiveOffsetTicks() {
