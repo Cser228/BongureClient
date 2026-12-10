@@ -3487,7 +3487,10 @@ if(CLIENT AND (TARGET_OS STREQUAL "linux" OR TARGET_OS STREQUAL "windows"))
   if(TARGET_OS STREQUAL "linux")
     add_executable(bongure-updater src/tools/bongure_updater_linux.cpp)
   else()
-    add_executable(bongure-updater WIN32 src/tools/bongure_updater_win.cpp)
+    add_executable(bongure-updater WIN32
+		src/tools/bongure_updater_win.cpp
+		${ZLIB_DEP}
+	)
     target_link_libraries(bongure-updater ${ZLIB_LIBRARIES})
     target_include_directories(bongure-updater SYSTEM PRIVATE ${ZLIB_INCLUDE_DIRS})
   endif()

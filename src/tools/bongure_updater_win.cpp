@@ -1,6 +1,8 @@
 // Bongure Client {
 #include <windows.h>
 
+#include <shellapi.h>
+
 #include <zlib.h>
 
 #include <cstdint>
