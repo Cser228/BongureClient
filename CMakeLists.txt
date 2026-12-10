@@ -157,8 +157,7 @@ option(SERVER "Compile server" ON)
 option(TOOLS "Compile tools" ON)
 option(DOWNLOAD_GTEST "Download and compile GTest" ${AUTO_DEPENDENCIES_DEFAULT})
 option(STEAM "Build the Steam release version" ON)
-option(DISCORD "Enable Discord rich presence support" OFF)
-option(DISCORD_DYNAMIC "Enable discovering Discord rich presence libraries at runtime (Linux only)" OFF)
+option(DISCORD "Enable Discord rich presence support" ON)
 option(PREFER_BUNDLED_LIBS "Prefer bundled libraries over system libraries" ${AUTO_DEPENDENCIES_DEFAULT})
 option(DEV "Don't generate stuff necessary for packaging, don't strip absolute paths from debug info, enable additional assertions" OFF)
 option(VULKAN "Enable the vulkan backend" ${AUTO_VULKAN_BACKEND})
@@ -655,9 +654,6 @@ find_package(Python3)
 find_package(Rust)
 find_package(SDL2)
 find_package(SQLite3)
-if(DISCORD)
-  find_package(DiscordSdk)
-endif()
 if(UNIX)
   # Use -pthread instead of -lpthread to draw dependencies other than libpthread
   set(THREADS_PREFER_PTHREAD_FLAG TRUE)
@@ -748,9 +744,6 @@ show_dependency_status("SDL2" SDL2)
 show_dependency_status("SQLite3" SQLite3)
 show_dependency_status("Wavpack" WAVPACK)
 show_dependency_status("Zlib" ZLIB)
-if(DISCORD)
-  show_dependency_status("DiscordSdk" DiscordSdk)
-endif()
 if(WEBSOCKETS)
   show_dependency_status("Websockets" WEBSOCKETS)
 endif()
@@ -781,17 +774,6 @@ endif()
 
 if(UPNP AND NOT(MINIUPNPC_FOUND))
   message(SEND_ERROR "You must install miniupnpc to compile the ${CMAKE_PROJECT_NAME} server with UPnP support")
-endif()
-if(DISCORD AND NOT(DISCORDSDK_FOUND))
-  message(SEND_ERROR "You must install the Discord SDK to compile the ${CMAKE_PROJECT_NAME} client with Discord support")
-endif()
-if(DISCORD_DYNAMIC)
-  if(TARGET_OS STREQUAL "windows" OR TARGET_OS STREQUAL "mac")
-    message(SEND_ERROR "Dynamically loading the Discord SDK is only supported on Linux")
-  endif()
-  if(NOT DISCORD)
-    message(SEND_ERROR "You must enable the DISCORD flag if you want to link the Discord SDK")
-  endif()
 endif()
 if((CLIENT OR TOOLS) AND NOT(PNG_FOUND))
   message(SEND_ERROR "You must install libpng to compile ${CMAKE_PROJECT_NAME}")
@@ -2195,7 +2177,6 @@ set(COPY_FILES
   # tidy-alphabetical-start
   ${CRASHDUMP_COPY_FILES}
   ${CURL_COPY_FILES}
-  ${DISCORDSDK_COPY_FILES}
   ${FFMPEG_COPY_FILES}
   ${FREETYPE_COPY_FILES}
   ${OPUSFILE_COPY_FILES}
@@ -2663,14 +2644,6 @@ add_dependencies(game-shared generate_protocol)
 # tidy-alphabetical-end
 list(APPEND TARGETS_OWN engine-gfx engine-shared game-shared)
 
-if(DISCORD AND NOT DISCORD_DYNAMIC)
-  add_library(discord-shared SHARED IMPORTED)
-  set_target_properties(discord-shared PROPERTIES
-    IMPORTED_LOCATION "${DISCORDSDK_LIBRARIES}"
-    IMPORTED_IMPLIB "${DISCORDSDK_LIBRARIES}"
-  )
-endif()
-
 ########################################################################
 # CLIENT
 ########################################################################
@@ -3125,14 +3098,6 @@ if(CLIENT)
     ${LIBS}
   )
 
-  if(DISCORD)
-    if(NOT DISCORD_DYNAMIC)
-      list(APPEND LIBS_CLIENT discord-shared)
-    else()
-      list(APPEND LIBS_CLIENT ${CMAKE_DL_LIBS})
-    endif()
-  endif()
-
   if(TARGET_OS STREQUAL "windows")
     set(VERSION_EXECUTABLE "${CLIENT_EXECUTABLE}")
     set(VERSION_COMPANY "${CLIENT_EXECUTABLE} Team")
@@ -3241,7 +3206,6 @@ if(CLIENT)
 
   target_include_directories(game-client SYSTEM PRIVATE
     # tidy-alphabetical-start
-    ${DISCORDSDK_INCLUDE_DIRS}
     ${FFMPEG_INCLUDE_DIRS}
     ${FREETYPE_INCLUDE_DIRS}
     ${GLEW_INCLUDE_DIRS}
@@ -4454,12 +4418,6 @@ foreach(target ${TARGETS_OWN})
   # if(STEAM)
   #   target_compile_definitions(${target} PRIVATE PLATFORM_SUFFIX=-steam)
   # endif()
-  if(DISCORD)
-    target_compile_definitions(${target} PRIVATE CONF_DISCORD)
-    if(DISCORD_DYNAMIC)
-      target_compile_definitions(${target} PRIVATE CONF_DISCORD_DYNAMIC)
-    endif()
-  endif()
   # if(VERSION)
   #   target_compile_definitions(${target} PRIVATE GAME_RELEASE_VERSION_INTERNAL=${VERSION})
   # endif()

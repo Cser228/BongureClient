@@ -111,10 +111,6 @@ MACRO_CONFIG_INT(BcShowFireDynamic, bc_show_fire_dynamic, 0, 0, 1, CFGFLAG_CLIEN
 MACRO_CONFIG_INT(BcShowHookDynamic, bc_show_hook_dynamic, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show Hook in nameplates will dynamically change pos")
 //Nameplates actions
 
-// See other clients
-MACRO_CONFIG_INT(BcShowBongureClient, bc_show_bongure_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show other players who plays on Bongure Client")
-MACRO_CONFIG_INT(BcShowRushieClient, bc_show_rushie_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show other players who plays on Rushie Client")
-MACRO_CONFIG_INT(BcShowBestClient, bc_show_best_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show other players who plays on Best Client")
-MACRO_CONFIG_INT(BcClientsIndicatorsSize, bc_clients_indicators_size, 30, -50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Clients indicators size")
-MACRO_CONFIG_INT(BcClientsIndicatorsDynamic, bc_clients_indicators_dynamic, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Clients indicators in nameplates will dynamically change pos")
-// See other clients
+// Discord
+MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show what you are playing in Discord (Rich Presence)")
+// Discord
