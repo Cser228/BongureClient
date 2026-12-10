@@ -28,7 +28,7 @@ extern const char *GIT_SHORTREV_HASH;
 // Bongure Client {
 // Bongure Client
 #ifndef BONGURE_CLIENT_VERSION
-#define BONGURE_CLIENT_VERSION "3.1.1"
+#define BONGURE_CLIENT_VERSION "3.2.0"
 #endif
 
 // custom

@@ -2756,6 +2756,9 @@ if(CLIENT)
 	components/bongure_client/edgeinfo.h
 	components/bongure_client/inputs.cpp
 	components/bongure_client/inputs.h
+	components/bongure_client/updater.cpp
+	components/bongure_client/updater.h
+	components/bongure_client/updater_shared.h
 	components/bongure_client/voice_assistant.cpp
 	components/bongure_client/voice_assistant.h
 	# Bongure Client }
@@ -3478,6 +3481,22 @@ endif()
 ########################################################################
 # VARIOUS TARGETS
 ########################################################################
+
+# Bongure Client {
+if(CLIENT AND (TARGET_OS STREQUAL "linux" OR TARGET_OS STREQUAL "windows"))
+  if(TARGET_OS STREQUAL "linux")
+    add_executable(bongure-updater src/tools/bongure_updater_linux.cpp)
+  else()
+    add_executable(bongure-updater WIN32 src/tools/bongure_updater_win.cpp)
+    target_link_libraries(bongure-updater ${ZLIB_LIBRARIES})
+    target_include_directories(bongure-updater SYSTEM PRIVATE ${ZLIB_INCLUDE_DIRS})
+  endif()
+  set_property(TARGET bongure-updater PROPERTY OUTPUT_NAME "bongure-updater")
+  list(APPEND TARGETS_OWN bongure-updater)
+  list(APPEND TARGETS_LINK bongure-updater)
+  add_dependencies(game-client bongure-updater)
+endif()
+# Bongure Client }
 
 if(TOOLS)
   set(TARGETS_TOOLS)

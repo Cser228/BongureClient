@@ -114,3 +114,7 @@ MACRO_CONFIG_INT(BcShowHookDynamic, bc_show_hook_dynamic, 0, 0, 1, CFGFLAG_CLIEN
 // Discord
 MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show what you are playing in Discord (Rich Presence)")
 // Discord
+
+// Auto update
+MACRO_CONFIG_INT(BcAutoUpdate, bc_auto_update, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Check for client updates on startup")
+// Auto update

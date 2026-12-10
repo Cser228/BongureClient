@@ -106,12 +106,11 @@ class CCollision *CComponentInterfaces::Collision() const
 	return m_pClient->Collision();
 }
 
-#if defined(CONF_AUTOUPDATE)
-class IUpdater *CComponentInterfaces::Updater() const
-{
+// Bongure Client {
+class IUpdater *CComponentInterfaces::Updater() const {
 	return m_pClient->Updater();
 }
-#endif
+// Bongure Client }
 
 int64_t CComponentInterfaces::time() const
 {

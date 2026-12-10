@@ -2968,3 +2968,9 @@ Show fire in nameplates will dynamically change pos
 
 Show hook in nameplates will dynamically change pos
 == Показывать цепь в показателе над игроком (Nameplate) будет динамически менять позицию
+
+Show Bongure Client in the Discord
+== Показывать Bongure Client в Дискорде
+
+Update Bongure Client in automatically
+== Обновлять Bongure Client автоматически

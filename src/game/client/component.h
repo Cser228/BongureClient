@@ -129,12 +129,12 @@ protected:
 	 */
 	class CCollision *Collision() const;
 
-#if defined(CONF_AUTOUPDATE)
+	// Bongure Client {
 	/**
 	 * Get the updater interface.
 	 */
 	class IUpdater *Updater() const;
-#endif
+	// Bongure Client }
 
 	/**
 	 * Gets the current time.

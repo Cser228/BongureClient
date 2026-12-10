@@ -25,6 +25,10 @@
 #include <engine/textrender.h>
 #include <engine/warning.h>
 
+// Bongure Client {
+#include <game/client/components/bongure_client/updater.h>
+// Bongure Client }
+
 #include <chrono>
 #include <deque>
 #include <memory>
@@ -85,9 +89,12 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	CGhostRecorder m_GhostRecorder;
 	CGhostLoader m_GhostLoader;
 	CServerBrowser m_ServerBrowser;
-	CUpdater m_Updater;
 	CFriends m_Friends;
 	CFriends m_Foes;
+
+	// Bongure Client {
+	CBongureUpdater m_Updater;
+	// Bongure Client }
 
 	char m_aConnectAddressStr[MAX_SERVER_ADDRESSES * NETADDR_MAXSTRSIZE] = "";
 

@@ -59,6 +59,11 @@ public:
 	IGraphics::CTextureHandle m_SmilePlus;
 	void RenderBongureSettings(CUIRect Screen);
 	void FirstLaunch();
+
+	void RenderUpdatePopup();
+	void ResetUpdatePrompt();
+	bool m_UpdatePromptDone = false;
+	bool m_UpdatePromptShown = false;
 	// Bongure Client }
 
 	int DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, bool Active, unsigned Flags = BUTTONFLAG_LEFT);

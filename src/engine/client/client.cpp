@@ -3213,9 +3213,9 @@ void CClient::RegisterInterfaces()
 	Kernel()->RegisterInterface(static_cast<IGhostRecorder *>(&m_GhostRecorder), false);
 	Kernel()->RegisterInterface(static_cast<IGhostLoader *>(&m_GhostLoader), false);
 	Kernel()->RegisterInterface(static_cast<IServerBrowser *>(&m_ServerBrowser), false);
-#if defined(CONF_AUTOUPDATE)
+	// Bongure Client {
 	Kernel()->RegisterInterface(static_cast<IUpdater *>(&m_Updater), false);
-#endif
+	// Bongure Client }
 	Kernel()->RegisterInterface(static_cast<IFriends *>(&m_Friends), false);
 	Kernel()->ReregisterInterface(static_cast<IFriends *>(&m_Foes));
 }
@@ -3232,9 +3232,9 @@ void CClient::InitInterfaces()
 	m_pInput = Kernel()->RequestInterface<IEngineInput>();
 	m_pConfigManager = Kernel()->RequestInterface<IConfigManager>();
 	m_pConfig = m_pConfigManager->Values();
-#if defined(CONF_AUTOUPDATE)
+	// Bongure Client {
 	m_pUpdater = Kernel()->RequestInterface<IUpdater>();
-#endif
+	// Bongure Client }
 	m_pDiscord = Kernel()->RequestInterface<IDiscord>();
 	m_pSteam = Kernel()->RequestInterface<ISteam>();
 	m_pNotifications = Kernel()->RequestInterface<INotifications>();
@@ -3244,9 +3244,9 @@ void CClient::InitInterfaces()
 
 	m_ServerBrowser.SetBaseInfo(&m_aNetClient[CONN_CONTACT], m_pGameClient->NetVersion());
 
-#if defined(CONF_AUTOUPDATE)
+	// Bongure Client {
 	m_Updater.Init();
-#endif
+	// Bongure Client }
 
 	m_pConfigManager->RegisterCallback(IFavorites::ConfigSaveCallback, m_pFavorites);
 	m_Friends.Init();
@@ -3459,9 +3459,9 @@ void CClient::Run()
 				HandleMapPath(aFile);
 		}
 
-#if defined(CONF_AUTOUPDATE)
+		// Bongure Client {
 		Updater()->Update();
-#endif
+		// Bongure Client }
 
 		// update sound
 		Sound()->Update();

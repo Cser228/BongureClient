@@ -119,9 +119,9 @@ void CGameClient::OnConsoleInit()
 	m_pFriends = Kernel()->RequestInterface<IFriends>();
 	m_pFoes = Client()->Foes();
 	m_pDiscord = Kernel()->RequestInterface<IDiscord>();
-#if defined(CONF_AUTOUPDATE)
+	// Bongure Client {
 	m_pUpdater = Kernel()->RequestInterface<IUpdater>();
-#endif
+	// Bongure Client }
 	m_pHttp = Kernel()->RequestInterface<IHttp>();
 	m_pMap = CreateMap();
 

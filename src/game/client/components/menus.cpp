@@ -45,8 +45,10 @@
 #include <game/client/gameclient.h>
 #include <game/client/ui_listbox.h>
 #include <game/localization.h>
+
 // Bongure Client {
 #include <game/version.h>
+#include <game/client/components/bongure_client/updater.h>
 // Bongure Client }
 
 #include <algorithm>
@@ -54,7 +56,6 @@
 #include <cmath>
 #include <vector>
 // Bongure Client {
-#include <curl/curl.h>
 #include <string>
 #include <map>
 #include <fstream>
@@ -76,13 +77,6 @@ ColorRGBA CMenus::ms_ColorTabbarHoverIngame;
 
 float CMenus::ms_ButtonHeight = 25.0f;
 float CMenus::ms_ListheaderHeight = 17.0f;
-
-//Bongure Client {
-static size_t WriteCallback(void* contents, size_t size, size_t nmemb, void* userp) {
-    ((std::string*)userp)->append((char*)contents, size * nmemb);
-    return size * nmemb;
-}
-//Bongure Client }
 
 // This function changed by Bongure Client
 CMenus::CMenus()
@@ -212,40 +206,90 @@ void CMenus::FirstLaunch() {
 }
 
 bool CMenus::CheckUpdate() {
-    CURL* curl;
-    CURLcode res;
-    std::string readBuffer;
-
-    curl = curl_easy_init();
-    if(curl) {
-        curl_easy_setopt(curl, CURLOPT_URL, "https://raw.githubusercontent.com/Cser228/BongureClient/master/version.txt");
-            
-        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
-        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &readBuffer);
-            
-        curl_easy_setopt(curl, CURLOPT_USERAGENT, "BongureClient-Updater");
-            
-        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);
-
-        res = curl_easy_perform(curl);
-        curl_easy_cleanup(curl);
-
-        if(res == CURLE_OK && !readBuffer.empty()) {
-            readBuffer.erase(readBuffer.find_last_not_of(" \n\r\t") + 1);
-                
-            if(readBuffer != BONGURE_CLIENT_VERSION) {
-                return true;
-            }
-			else {
-				return false;
-			}
-        }
-    }
-	else {
+	CBongureUpdater *pUpdater = dynamic_cast<CBongureUpdater *>(Updater());
+	if(!pUpdater)
 		return false;
+
+	const IUpdater::EUpdaterState State = pUpdater->GetCurrentState();
+	if(State == IUpdater::VERSION_AVAILABLE || State == IUpdater::DOWNLOADING ||
+		State == IUpdater::NEED_RESTART) return true;
+
+	pUpdater->CheckForUpdate();
+	return false;
+}
+
+void CMenus::RenderUpdatePopup() {
+	CBongureUpdater *pUpdater = dynamic_cast<CBongureUpdater *>(Updater());
+	if(!pUpdater) return;
+
+	const IUpdater::EUpdaterState State = pUpdater->GetCurrentState();
+	const char *pLatest = pUpdater->GetLatestVersionString();
+
+	static CUi::SConfirmPopupContext s_UpdateConfirm;
+	static CUi::SMessagePopupContext s_UpdateMessage;
+
+	if(State == IUpdater::VERSION_AVAILABLE && !m_UpdatePromptShown) {
+		m_UpdatePromptShown = true;
+		s_UpdateConfirm.Reset();
+		s_UpdateConfirm.YesNoButtons();
+		str_format(s_UpdateConfirm.m_aMessage, sizeof(s_UpdateConfirm.m_aMessage),
+			"BongureClient %s is available. Download and install it now? The client will restart.",
+			pLatest[0] ? pLatest : "update");
+		Ui()->ShowPopupConfirm(Ui()->Screen()->w / 2.0f, Ui()->Screen()->h / 2.0f, &s_UpdateConfirm);
 	}
 
-	return false;
+	if(State == IUpdater::VERSION_AVAILABLE &&
+		s_UpdateConfirm.m_Result != CUi::SConfirmPopupContext::UNSET) {
+
+		const CUi::SConfirmPopupContext::EConfirmationResult Result = s_UpdateConfirm.m_Result;
+		s_UpdateConfirm.Reset();
+		m_UpdatePromptDone = true;
+		if(Result == CUi::SConfirmPopupContext::CONFIRMED)
+			pUpdater->InitiateUpdate();
+		else
+			TerminalAddLine("Update skipped. Run check_update or restart the client to ask again.");
+	}
+
+	if(State == IUpdater::NEED_RESTART && !m_UpdatePromptShown) {
+		m_UpdatePromptShown = true;
+		s_UpdateConfirm.Reset();
+		s_UpdateConfirm.YesNoButtons();
+		str_copy(s_UpdateConfirm.m_aPositiveButtonLabel, "Restart",
+			sizeof(s_UpdateConfirm.m_aPositiveButtonLabel));
+		str_copy(s_UpdateConfirm.m_aNegativeButtonLabel, "Later",
+			sizeof(s_UpdateConfirm.m_aNegativeButtonLabel));
+		str_copy(s_UpdateConfirm.m_aMessage,
+			"Update downloaded. Restart BongureClient now to apply it?",
+			sizeof(s_UpdateConfirm.m_aMessage));
+		Ui()->ShowPopupConfirm(Ui()->Screen()->w / 2.0f, Ui()->Screen()->h / 2.0f, &s_UpdateConfirm);
+	}
+
+	if(State == IUpdater::NEED_RESTART &&
+		s_UpdateConfirm.m_Result != CUi::SConfirmPopupContext::UNSET) {
+
+		const CUi::SConfirmPopupContext::EConfirmationResult Result = s_UpdateConfirm.m_Result;
+		s_UpdateConfirm.Reset();
+		m_UpdatePromptShown = false;
+		if(Result == CUi::SConfirmPopupContext::CONFIRMED)
+			pUpdater->ApplyUpdateAndRestart();
+		else
+			TerminalAddLine("Restart the client to finish the update.");
+	}
+
+	if(State == IUpdater::DOWNLOADING) {
+		const char *pMessage = pUpdater->GetStatus();
+		char aProgress[320];
+		str_format(aProgress, sizeof(aProgress), "%s\n%d%%", pMessage && pMessage[0] ? pMessage :
+			"Downloading update", pUpdater->GetCurrentPercent());
+		s_UpdateMessage.DefaultColor(TextRender());
+		str_copy(s_UpdateMessage.m_aMessage, aProgress, sizeof(s_UpdateMessage.m_aMessage));
+		Ui()->ShowPopupMessage(Ui()->Screen()->w / 2.0f, Ui()->Screen()->h / 2.0f, &s_UpdateMessage);
+	}
+}
+
+void CMenus::ResetUpdatePrompt() {
+	m_UpdatePromptDone = false;
+	m_UpdatePromptShown = false;
 }
 
 void CMenus::TerminalAddCommandToHistory (const char *pCommand) {
@@ -1832,6 +1876,24 @@ void CMenus::RenderBongureSettings(CUIRect Screen) {
 	}
 
 	Main.HSplitTop(5.0f, nullptr, &Main);
+
+	// Discord
+	Main.HSplitTop(20.0f, &Row, &Main);
+	TextRender()->TextColor(TextColor);
+	if (DoButton_CheckBox(&g_Config.m_BcDiscordRPC,
+		Localize("Show Bongure Client in the Discord"),
+		g_Config.m_BcDiscordRPC, &Row))
+			g_Config.m_BcDiscordRPC ^= 1;
+	Main.HSplitTop(5.0f, nullptr, &Main);
+
+	// Auto update
+	Main.HSplitTop(20.0f, &Row, &Main);
+	TextRender()->TextColor(TextColor);
+	if (DoButton_CheckBox(&g_Config.m_BcAutoUpdate,
+		Localize("Update Bongure Client in automatically"),
+		g_Config.m_BcAutoUpdate, &Row))
+			g_Config.m_BcAutoUpdate ^= 1;
+	Main.HSplitTop(5.0f, nullptr, &Main);
 	
 
 	// Scroll
@@ -1944,11 +2006,16 @@ void CMenus::TerminalExecuteCommand() {
 		m_ShowBongureSettings = true;
 	}
 	else if (str_comp_nocase(aTrimmed, "check_update") == 0) {
-		if (CheckUpdate()) {
-			TerminalAddLine("There is a new update! Enter this link: https://github.com/Cser228/BongureClient/releases to update");
+		CBongureUpdater *pUpdater = dynamic_cast<CBongureUpdater *>(Updater());
+		if (!pUpdater || !pUpdater->IsSupportedPlatform()) {
+			TerminalAddLine("Auto update is not supported on this platrform.");
+		}
+		else if (CheckUpdate()) {
+			TerminalAddLine("Update is already in progress.");
 		}
 		else {
-			TerminalAddLine("Nope! There isn't new update.");
+			ResetUpdatePrompt();
+			TerminalAddLine("Checking for updates...");
 		}
 	}
 	else if (str_comp_nocase(aTrimmed, "version") == 0) {
@@ -4648,6 +4715,7 @@ void CMenus::OnRender() {
 
 	Render();
 
+	if (Client()->State() == IClient::STATE_OFFLINE) RenderUpdatePopup();
 	if (m_ShowBongureSettings) RenderBongureSettings(*Ui()->Screen());
 	Ui()->RenderPopupMenus();
 
